@@ -1,5 +1,19 @@
 // QR Leftover & Blank QR Tracker Application
 const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwm2HCzpnqJl2LfHjXPD0CtQV_o7oJsNNzOT_Xp0EKU7bTB-OvZdSnoemTlMWUDF3VG/exec';
+const APP_BASE_URL = 'https://somrudeebanthao09.github.io/qr-leftover-tracker/';
+
+function extractBlankId(raw) {
+  const val = String(raw || '').trim();
+  if (!val) return '';
+  try {
+    if (val.startsWith('http://') || val.startsWith('https://')) {
+      const u = new URL(val);
+      const id = u.searchParams.get('id');
+      if (id) return id.trim();
+    }
+  } catch {}
+  return val;
+}
 
 const STORAGE_KEYS = {
   GAS_URL: 'qr_leftover_gas_url',
@@ -27,7 +41,30 @@ document.addEventListener('DOMContentLoaded', () => {
   updateConnectionBadge();
   loadOperators();
   refreshHistory();
+  handleInitialUrlParam();
 });
+
+async function handleInitialUrlParam() {
+  const params = new URLSearchParams(window.location.search);
+  const qrId = extractBlankId(params.get('id') || '');
+  if (!qrId) return;
+
+  try {
+    const res = await apiPost({ action: 'lookupBlankQR', blankId: qrId });
+    if (res.found && res.record && res.record.status === 'USED') {
+      switchTab('lookup');
+      document.getElementById('inputLookupBlank').value = qrId;
+      await lookupBlank();
+    } else {
+      switchTab('bind');
+      document.getElementById('inputBlankId').value = qrId;
+      await checkBlankStatus();
+      document.getElementById('inputOriginalQr').focus();
+    }
+  } catch (err) {
+    console.error('handleInitialUrlParam error:', err);
+  }
+}
 
 function initTabs() {
   const buttons = document.querySelectorAll('.tab-btn');
@@ -400,7 +437,9 @@ async function addNewOperator() {
 }
 
 async function checkBlankStatus() {
-  const blankId = document.getElementById('inputBlankId').value.trim();
+  const inputEl = document.getElementById('inputBlankId');
+  const blankId = extractBlankId(inputEl.value);
+  if (blankId && inputEl.value.trim() !== blankId) inputEl.value = blankId;
   const badge = document.getElementById('blankStateBadge');
   const warn = document.getElementById('blankWarning');
   badge.textContent = '';
@@ -476,7 +515,7 @@ async function submitBind(allowOverwrite = false) {
   errBanner.classList.add('hidden');
   errBanner.innerHTML = '';
 
-  const blankId = document.getElementById('inputBlankId').value.trim();
+  const blankId = extractBlankId(document.getElementById('inputBlankId').value);
   const origRaw = document.getElementById('inputOriginalQr').value.trim();
   const newQty = Number(document.getElementById('inputNewQty').value);
   const operator = document.getElementById('inputOperator').value.trim();
@@ -665,7 +704,7 @@ async function generateBlankBatch() {
       `;
       grid.appendChild(card);
       new QRCode(card.querySelector('.sticker-qr'), {
-        text: item.blankId,
+        text: `${APP_BASE_URL}?id=${encodeURIComponent(item.blankId)}`,
         width: 112,
         height: 112,
         correctLevel: QRCode.CorrectLevel.M
@@ -701,7 +740,9 @@ function initLookupEvents() {
 }
 
 async function lookupBlank() {
-  const blankId = document.getElementById('inputLookupBlank').value.trim();
+  const inputEl = document.getElementById('inputLookupBlank');
+  const blankId = extractBlankId(inputEl.value);
+  if (blankId && inputEl.value.trim() !== blankId) inputEl.value = blankId;
   const box = document.getElementById('lookupResultBox');
   if (!blankId) return;
 
