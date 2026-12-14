@@ -1,4 +1,6 @@
 // QR Leftover & Blank QR Tracker Application
+const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwm2HCzpnqJl2LfHjXPD0CtQV_o7oJsNNzOT_Xp0EKU7bTB-OvZdSnoemTlMWUDF3VG/exec';
+
 const STORAGE_KEYS = {
   GAS_URL: 'qr_leftover_gas_url',
   LOCAL_BLANKS: 'qr_leftover_local_blanks',
@@ -108,7 +110,9 @@ function showToast(msg) {
 
 // ---------- Data Layer (GAS Web App + LocalStorage Fallback) ----------
 function getGasUrl() {
-  return (localStorage.getItem(STORAGE_KEYS.GAS_URL) || '').trim();
+  const saved = localStorage.getItem(STORAGE_KEYS.GAS_URL);
+  if (saved === null) return DEFAULT_GAS_URL;
+  return saved.trim();
 }
 
 function updateConnectionBadge() {
@@ -845,7 +849,7 @@ function initSettingsEvents() {
   });
 
   document.getElementById('btnClearGasUrl').addEventListener('click', () => {
-    localStorage.removeItem(STORAGE_KEYS.GAS_URL);
+    localStorage.setItem(STORAGE_KEYS.GAS_URL, '');
     document.getElementById('inputGasUrl').value = '';
     document.getElementById('gasTestResult').classList.add('hidden');
     updateConnectionBadge();
