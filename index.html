@@ -132,8 +132,18 @@
                 <input type="number" id="inputNewQty" min="0.001" step="any" placeholder="กรอกจำนวนเศษ เช่น 120" />
               </div>
               <div>
-                <label for="inputOperator">ผู้บันทึก (ไม่บังคับ)</label>
-                <input type="text" id="inputOperator" placeholder="เช่น พนักงาน A / กะเช้า" />
+                <label for="inputOperator">ผู้บันทึก</label>
+                <div class="input-row">
+                  <select id="inputOperator">
+                    <option value="">-- เลือกผู้บันทึก --</option>
+                  </select>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btnToggleAddOperator">+ เพิ่มชื่อ</button>
+                </div>
+                <div id="addOperatorBox" class="add-operator-box hidden">
+                  <input type="text" id="inputNewOperatorName" placeholder="พิมพ์ชื่อผู้บันทึกใหม่..." />
+                  <button type="button" class="btn btn-primary btn-sm" id="btnSaveNewOperator">บันทึก</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btnCancelNewOperator">ยกเลิก</button>
+                </div>
               </div>
             </div>
             <div class="preview-strip">

@@ -15,6 +15,7 @@ const SPREADSHEET_ID = '1OrpkqaXSRyoD5S50OiKZu7GcnA2ZxvfNy2Fowlaj9os';
 const SHEET_BLANKS = 'Blank_QRs';
 const SHEET_LOGS = 'Scan_Logs';
 const SHEET_CONFIG = 'Config';
+const SHEET_OPERATORS = 'Operators';
 
 function getDb_() {
   return SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -44,6 +45,9 @@ function doGet(e) {
     if (action === 'history') {
       return jsonResponse_(handleGetHistory_());
     }
+    if (action === 'operators') {
+      return jsonResponse_(handleGetOperators_());
+    }
     return jsonResponse_({ ok: false, error: 'Unknown GET action: ' + action });
   } catch (err) {
     return jsonResponse_({ ok: false, error: String(err) });
@@ -67,6 +71,12 @@ function doPost(e) {
     }
     if (action === 'getHistory') {
       return jsonResponse_(handleGetHistory_());
+    }
+    if (action === 'getOperators') {
+      return jsonResponse_(handleGetOperators_());
+    }
+    if (action === 'addOperator') {
+      return jsonResponse_(handleAddOperator_(body));
     }
     return jsonResponse_({ ok: false, error: 'Unknown POST action: ' + action });
   } catch (err) {
@@ -291,4 +301,51 @@ function handleGetHistory_() {
     },
     records: records.slice(0, 300)
   };
+}
+
+function handleGetOperators_() {
+  const ss = getDb_();
+  let sheet = ss.getSheetByName(SHEET_OPERATORS);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_OPERATORS);
+    sheet.appendRow(['Name', 'Created_At']);
+    sheet.appendRow(['ภาคภูมิ', new Date().toISOString()]);
+    sheet.appendRow(['อรรถพร', new Date().toISOString()]);
+  }
+  const data = sheet.getDataRange().getValues();
+  const operators = [];
+  for (let i = 1; i < data.length; i++) {
+    const name = String(data[i][0] || '').trim();
+    if (name && operators.indexOf(name) === -1) {
+      operators.push(name);
+    }
+  }
+  return { ok: true, operators: operators };
+}
+
+function handleAddOperator_(body) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const name = String(body.name || '').trim();
+    if (!name) {
+      return { ok: false, error: 'กรุณาระบุชื่อผู้บันทึก' };
+    }
+    const ss = getDb_();
+    let sheet = ss.getSheetByName(SHEET_OPERATORS);
+    if (!sheet) {
+      sheet = ss.insertSheet(SHEET_OPERATORS);
+      sheet.appendRow(['Name', 'Created_At']);
+    }
+    const data = sheet.getDataRange().getValues();
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][0] || '').trim().toLowerCase() === name.toLowerCase()) {
+        return handleGetOperators_();
+      }
+    }
+    sheet.appendRow([name, new Date().toISOString()]);
+    return handleGetOperators_();
+  } finally {
+    lock.releaseLock();
+  }
 }

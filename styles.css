@@ -716,6 +716,17 @@ label {
   z-index: 2000;
 }
 
+.add-operator-box {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.add-operator-box input {
+  padding: 6px 10px;
+  font-size: 0.88rem;
+}
+
 .hidden {
   display: none !important;
 }

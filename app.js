@@ -3,7 +3,8 @@ const STORAGE_KEYS = {
   GAS_URL: 'qr_leftover_gas_url',
   LOCAL_BLANKS: 'qr_leftover_local_blanks',
   LOCAL_SEQ: 'qr_leftover_local_seq',
-  LOCAL_BLANK_SEQ: 'qr_leftover_local_blank_seq'
+  LOCAL_BLANK_SEQ: 'qr_leftover_local_blank_seq',
+  LOCAL_OPERATORS: 'qr_leftover_local_operators'
 };
 
 let html5QrScanner = null;
@@ -18,6 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initLookupEvents();
   initSettingsEvents();
   updateConnectionBadge();
+  loadOperators();
   refreshHistory();
 });
 
@@ -183,7 +185,32 @@ function localApi(payload) {
     };
   }
 
+  if (payload.action === 'getOperators') {
+    return { ok: true, operators: getLocalOperators() };
+  }
+
+  if (payload.action === 'addOperator') {
+    const name = String(payload.name || '').trim();
+    if (!name) return { ok: false, error: 'กรุณาระบุชื่อผู้บันทึก' };
+    const ops = getLocalOperators();
+    if (!ops.some(o => o.toLowerCase() === name.toLowerCase())) {
+      ops.push(name);
+      localStorage.setItem(STORAGE_KEYS.LOCAL_OPERATORS, JSON.stringify(ops));
+    }
+    return { ok: true, operators: ops };
+  }
+
   return { ok: false, error: 'Unknown local action' };
+}
+
+function getLocalOperators() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOCAL_OPERATORS) || 'null');
+    if (Array.isArray(saved) && saved.length > 0) return saved;
+  } catch {}
+  const defaults = ['ภาคภูมิ', 'อรรถพร'];
+  localStorage.setItem(STORAGE_KEYS.LOCAL_OPERATORS, JSON.stringify(defaults));
+  return defaults;
 }
 
 // ---------- Tab 1: Scan & Bind ----------
@@ -255,6 +282,69 @@ function initBindEvents() {
   });
 
   document.getElementById('btnPrintResultLabel').addEventListener('click', printResultSticker);
+
+  // Operator dropdown & add new name
+  document.getElementById('btnToggleAddOperator').addEventListener('click', () => {
+    const box = document.getElementById('addOperatorBox');
+    box.classList.toggle('hidden');
+    if (!box.classList.contains('hidden')) {
+      document.getElementById('inputNewOperatorName').focus();
+    }
+  });
+  document.getElementById('btnCancelNewOperator').addEventListener('click', () => {
+    document.getElementById('addOperatorBox').classList.add('hidden');
+    document.getElementById('inputNewOperatorName').value = '';
+  });
+  document.getElementById('btnSaveNewOperator').addEventListener('click', addNewOperator);
+  document.getElementById('inputNewOperatorName').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addNewOperator();
+    }
+  });
+}
+
+async function loadOperators(selectName = '') {
+  const sel = document.getElementById('inputOperator');
+  const prev = selectName || sel.value;
+  try {
+    const res = await apiPost({ action: 'getOperators' });
+    const list = (res && res.ok && Array.isArray(res.operators)) ? res.operators : ['ภาคภูมิ', 'อรรถพร'];
+    sel.innerHTML = '<option value="">-- เลือกผู้บันทึก --</option>' +
+      list.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+    if (prev && list.includes(prev)) {
+      sel.value = prev;
+    }
+  } catch (err) {
+    console.error('loadOperators error:', err);
+  }
+}
+
+async function addNewOperator() {
+  const input = document.getElementById('inputNewOperatorName');
+  const name = input.value.trim();
+  if (!name) {
+    showToast('กรุณากรอกชื่อผู้บันทึก');
+    input.focus();
+    return;
+  }
+  const btn = document.getElementById('btnSaveNewOperator');
+  btn.disabled = true;
+  try {
+    const res = await apiPost({ action: 'addOperator', name });
+    if (!res.ok) {
+      showToast('เพิ่มชื่อไม่สำเร็จ: ' + (res.error || ''));
+      return;
+    }
+    await loadOperators(name);
+    input.value = '';
+    document.getElementById('addOperatorBox').classList.add('hidden');
+    showToast(`เพิ่มผู้บันทึก "${name}" เรียบร้อยแล้ว`);
+  } catch (err) {
+    showToast('เพิ่มชื่อไม่สำเร็จ: ' + err.message);
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 async function checkBlankStatus() {
@@ -676,6 +766,7 @@ function initSettingsEvents() {
         updateConnectionBadge();
         resBox.className = 'alert alert-success';
         resBox.textContent = `เชื่อมต่อสำเร็จ! ฐานข้อมูล: ${data.spreadsheetName}`;
+        loadOperators();
         refreshHistory();
       } else {
         throw new Error(data.error || 'Ping failed');
