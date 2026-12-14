@@ -110,9 +110,8 @@ function showToast(msg) {
 
 // ---------- Data Layer (GAS Web App + LocalStorage Fallback) ----------
 function getGasUrl() {
-  const saved = localStorage.getItem(STORAGE_KEYS.GAS_URL);
-  if (saved === null) return DEFAULT_GAS_URL;
-  return saved.trim();
+  const saved = (localStorage.getItem(STORAGE_KEYS.GAS_URL) || '').trim();
+  return saved || DEFAULT_GAS_URL;
 }
 
 function updateConnectionBadge() {
