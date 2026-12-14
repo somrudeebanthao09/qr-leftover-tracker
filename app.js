@@ -438,9 +438,9 @@ function printResultSticker() {
   const qrImg = document.querySelector('#resultQrCanvas img')?.src || document.querySelector('#resultQrCanvas canvas')?.toDataURL() || '';
   win.document.write(`
     <!DOCTYPE html><html><head><title>Print Label</title>
-    <style>body{font-family:sans-serif;text-align:center;padding:20px;} .code{font-family:monospace;font-weight:bold;font-size:14px;margin-top:8px;word-break:break-all;} .sub{font-size:12px;color:#555;margin-top:4px;}</style>
+    <style>@page{margin:2mm;} body{font-family:sans-serif;text-align:center;margin:0;padding:2mm;} img{max-width:100%;height:auto;} .code{font-family:monospace;font-weight:bold;font-size:9pt;margin-top:4px;word-break:break-all;} .sub{font-size:7.5pt;color:#555;margin-top:2px;}</style>
     </head><body>
-      <img src="${qrImg}" width="180" height="180" />
+      <img src="${qrImg}" width="140" height="140" />
       <div class="code">${escapeHtml(newStr)}</div>
       <div class="sub">Blank Ref: ${escapeHtml(blankId)}</div>
       <script>window.onload = () => { window.print(); }</script>

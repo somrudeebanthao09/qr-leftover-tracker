@@ -714,10 +714,16 @@ label {
   display: none !important;
 }
 
-/* Print Styles */
+/* Print Styles (1 ดวงต่อ 1 หน้า สำหรับเครื่องพิมพ์สติกเกอร์) */
+@page {
+  margin: 2mm;
+}
+
 @media print {
-  body {
+  html, body {
     background: #fff;
+    margin: 0;
+    padding: 0;
   }
   .no-print, .app-header, .modal, .toast {
     display: none !important;
@@ -731,9 +737,47 @@ label {
     border: none;
     box-shadow: none;
     padding: 0;
+    margin: 0;
   }
   .sticker-grid {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
+    display: block;
+  }
+  .sticker-item {
+    border: none;
+    border-radius: 0;
+    padding: 2mm 1mm;
+    margin: 0 auto;
+    width: 100%;
+    text-align: center;
+    page-break-after: always;
+    break-after: page;
+    page-break-inside: avoid;
+    break-inside: avoid;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .sticker-item:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+  .sticker-tag {
+    font-size: 8pt;
+    margin-bottom: 2px;
+  }
+  .sticker-qr {
+    margin-bottom: 3px;
+  }
+  .sticker-qr img, .sticker-qr canvas {
+    max-width: 100%;
+    height: auto;
+  }
+  .sticker-id {
+    font-size: 8.5pt;
+    line-height: 1.2;
+  }
+  .sticker-note {
+    font-size: 7pt;
   }
 }
