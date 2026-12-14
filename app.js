@@ -558,6 +558,7 @@ async function generateBlankBatch() {
   const count = Math.min(100, Math.max(1, Number(document.getElementById('genCount').value) || 12));
   const labelTitle = document.getElementById('genLabelTitle').value.trim();
   const note = document.getElementById('genNote').value.trim();
+  const showBottomText = document.getElementById('genShowBottomText').checked;
 
   const items = [];
   const nowIso = new Date().toISOString();
@@ -588,8 +589,8 @@ async function generateBlankBatch() {
       card.innerHTML = `
         ${labelTitle ? `<div class="sticker-tag">${escapeHtml(labelTitle)}</div>` : ''}
         <div class="sticker-qr"></div>
-        <div class="sticker-id">${escapeHtml(item.blankId)}</div>
-        ${note ? `<div class="sticker-note">${escapeHtml(note)}</div>` : ''}
+        ${showBottomText ? `<div class="sticker-id">${escapeHtml(item.blankId)}</div>` : ''}
+        ${showBottomText && note ? `<div class="sticker-note">${escapeHtml(note)}</div>` : ''}
       `;
       grid.appendChild(card);
       new QRCode(card.querySelector('.sticker-qr'), {

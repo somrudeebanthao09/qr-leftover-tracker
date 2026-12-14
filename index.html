@@ -230,7 +230,11 @@
             <label for="genNote">หมายเหตุ / จุดใช้งาน</label>
             <input type="text" id="genNote" placeholder="เช่น Line 1 - งานเศษ" />
           </div>
-          <div class="align-end">
+          <div class="align-end" style="gap: 10px; flex-wrap: wrap;">
+            <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer; font-weight:500;">
+              <input type="checkbox" id="genShowBottomText" style="width:auto;" />
+              แสดงรหัสใต้ QR
+            </label>
             <button type="button" id="btnGenerateBlanks" class="btn btn-primary">
               สร้าง &amp; บันทึกลงฐานข้อมูล
             </button>
