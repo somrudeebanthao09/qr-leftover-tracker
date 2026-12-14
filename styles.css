@@ -271,8 +271,14 @@ label {
   gap: 12px;
 }
 
-@media (max-width: 720px) {
-  .form-row-2, .form-row-4 {
+.form-row-5 {
+  display: grid;
+  grid-template-columns: 0.8fr 0.9fr 1.3fr 1.3fr auto;
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .form-row-2, .form-row-4, .form-row-5 {
     grid-template-columns: 1fr;
   }
 }

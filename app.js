@@ -468,6 +468,7 @@ function nextBlankCode(prefix) {
 async function generateBlankBatch() {
   const prefix = (document.getElementById('genPrefix').value || 'BLK').trim().toUpperCase();
   const count = Math.min(100, Math.max(1, Number(document.getElementById('genCount').value) || 12));
+  const labelTitle = document.getElementById('genLabelTitle').value.trim();
   const note = document.getElementById('genNote').value.trim();
 
   const items = [];
@@ -497,7 +498,7 @@ async function generateBlankBatch() {
       const card = document.createElement('div');
       card.className = 'sticker-item';
       card.innerHTML = `
-        <div class="sticker-tag">QR เปล่า (งานเศษ)</div>
+        ${labelTitle ? `<div class="sticker-tag">${escapeHtml(labelTitle)}</div>` : ''}
         <div class="sticker-qr"></div>
         <div class="sticker-id">${escapeHtml(item.blankId)}</div>
         ${note ? `<div class="sticker-note">${escapeHtml(note)}</div>` : ''}
