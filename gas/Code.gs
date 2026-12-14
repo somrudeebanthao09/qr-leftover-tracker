@@ -243,7 +243,7 @@ function handleBindBlankQR_(body) {
       mat,
       lot,
       newQty,
-      newUnique,
+      "'" + newUnique,
       originalQr,
       originalQty,
       note

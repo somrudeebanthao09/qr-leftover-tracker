@@ -687,6 +687,7 @@ async function generateBlankBatch() {
 // ---------- Tab 3: Lookup & History ----------
 function initLookupEvents() {
   document.getElementById('btnLookupSubmit').addEventListener('click', lookupBlank);
+  document.getElementById('inputLookupBlank').addEventListener('change', lookupBlank);
   document.getElementById('inputLookupBlank').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
