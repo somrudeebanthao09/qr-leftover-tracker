@@ -281,8 +281,6 @@ function initBindEvents() {
     navigator.clipboard.writeText(txt).then(() => showToast('คัดลอกรหัส QR ใหม่แล้ว'));
   });
 
-  document.getElementById('btnPrintResultLabel').addEventListener('click', printResultSticker);
-
   // Operator dropdown & add new name
   document.getElementById('btnToggleAddOperator').addEventListener('click', () => {
     const box = document.getElementById('addOperatorBox');

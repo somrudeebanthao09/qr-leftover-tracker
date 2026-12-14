@@ -173,17 +173,22 @@
           </div>
 
           <div id="resultContent" class="result-content hidden">
+            <div class="alert alert-success" style="margin-top: 0; margin-bottom: 12px;">
+              <strong>ใช้สติกเกอร์ QR เปล่าใบเดิมได้เลย ไม่ต้องพิมพ์ใหม่!</strong><br/>
+              ข้อมูลถูกผูกเข้ากับรหัส QR เปล่าในฐานข้อมูลแล้ว
+            </div>
+
             <div class="qr-showcase">
-              <div id="resultQrCanvas" class="qr-box"></div>
-              <div class="qr-meta">
-                <div class="meta-label">QR เปล่าที่ผูกแล้ว:</div>
+              <div class="qr-meta" style="width: 100%;">
+                <div class="meta-label">สติกเกอร์ QR เปล่าที่ติดหน้ากล่อง:</div>
                 <div id="resBlankId" class="mono-text highlight-id">-</div>
-                <div class="meta-label" style="margin-top: 10px;">ข้อมูล QR ใหม่ (เหมือนเดิม เปลี่ยนจำนวน + รันเลข Unique):</div>
+                <div class="meta-label" style="margin-top: 10px;">ข้อมูลที่แทนค่าลงใน QR เปล่าใบนี้แล้ว:</div>
                 <div class="copy-box">
                   <code id="resNewQrString" class="mono-text">-</code>
                   <button type="button" class="btn btn-sm btn-secondary" id="btnCopyResult">คัดลอก</button>
                 </div>
               </div>
+              <div id="resultQrCanvas" class="qr-box" title="QR จำลองข้อมูลที่ผูกแล้ว (ไม่ต้องพิมพ์ซ้ำ)"></div>
             </div>
 
             <div class="summary-table">
@@ -195,8 +200,7 @@
             </div>
 
             <div class="action-bar" style="margin-top: 14px;">
-              <button type="button" class="btn btn-secondary" id="btnPrintResultLabel">🖨️ พิมพ์สติกเกอร์ผลลัพธ์</button>
-              <button type="button" class="btn btn-primary" id="btnNextScan">สแกนรายการถัดไป</button>
+              <button type="button" class="btn btn-primary btn-lg" id="btnNextScan">สแกนรายการถัดไป</button>
             </div>
           </div>
         </div>
