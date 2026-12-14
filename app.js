@@ -10,6 +10,10 @@ const STORAGE_KEYS = {
 let html5QrScanner = null;
 let activeScannerTarget = null;
 let cachedHistory = [];
+let pendingAdminTab = null;
+
+const ADMIN_PASS = '12345';
+const ADMIN_SESSION_KEY = 'qr_leftover_admin_unlocked';
 
 // ---------- Initialization ----------
 document.addEventListener('DOMContentLoaded', () => {
@@ -31,9 +35,56 @@ function initTabs() {
   document.getElementById('btnConnectionStatus').addEventListener('click', () => {
     switchTab('settings');
   });
+
+  // Admin modal events
+  document.getElementById('btnSubmitAdmin').addEventListener('click', verifyAdminPassword);
+  document.getElementById('inputAdminPassword').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      verifyAdminPassword();
+    }
+  });
+  document.getElementById('btnCloseAdminModal').addEventListener('click', closeAdminModal);
+  document.getElementById('btnCancelAdmin').addEventListener('click', closeAdminModal);
+}
+
+function isAdminUnlocked() {
+  return sessionStorage.getItem(ADMIN_SESSION_KEY) === '1';
+}
+
+function openAdminModal(targetTab) {
+  pendingAdminTab = targetTab;
+  document.getElementById('inputAdminPassword').value = '';
+  document.getElementById('adminError').classList.add('hidden');
+  document.getElementById('adminModal').classList.remove('hidden');
+  setTimeout(() => document.getElementById('inputAdminPassword').focus(), 50);
+}
+
+function closeAdminModal() {
+  pendingAdminTab = null;
+  document.getElementById('adminModal').classList.add('hidden');
+}
+
+function verifyAdminPassword() {
+  const pw = document.getElementById('inputAdminPassword').value;
+  const err = document.getElementById('adminError');
+  if (pw === ADMIN_PASS) {
+    sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
+    const target = pendingAdminTab;
+    closeAdminModal();
+    if (target) switchTab(target);
+  } else {
+    err.classList.remove('hidden');
+    document.getElementById('inputAdminPassword').value = '';
+    document.getElementById('inputAdminPassword').focus();
+  }
 }
 
 function switchTab(tabName) {
+  if ((tabName === 'generate' || tabName === 'settings') && !isAdminUnlocked()) {
+    openAdminModal(tabName);
+    return;
+  }
   document.querySelectorAll('.tab-btn').forEach(b => {
     const active = b.dataset.tab === tabName;
     b.classList.toggle('active', active);
