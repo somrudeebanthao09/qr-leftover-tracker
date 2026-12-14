@@ -167,6 +167,7 @@ function handleRegisterBlanks_(body) {
     if (rowsToAdd.length > 0) {
       const startRow = sheet.getLastRow() + 1;
       sheet.getRange(startRow, 1, rowsToAdd.length, 12).setValues(rowsToAdd);
+      SpreadsheetApp.flush();
     }
 
     return { ok: true, added: rowsToAdd.length };
@@ -267,6 +268,8 @@ function handleBindBlankQR_(body) {
       newQrString,
       operator
     ]);
+
+    SpreadsheetApp.flush();
 
     return {
       ok: true,

@@ -272,7 +272,7 @@ function initBindEvents() {
     }
   });
 
-  document.getElementById('btnBindSubmit').addEventListener('click', submitBind);
+  document.getElementById('btnBindSubmit').addEventListener('click', () => submitBind(false));
   document.getElementById('btnResetBind').addEventListener('click', resetBindForm);
   document.getElementById('btnNextScan').addEventListener('click', resetBindForm);
 
@@ -417,27 +417,31 @@ function updateNewQrPreview() {
   }
 }
 
-async function submitBind() {
+async function submitBind(allowOverwrite = false) {
+  const errBanner = document.getElementById('bindErrorBanner');
+  errBanner.classList.add('hidden');
+  errBanner.innerHTML = '';
+
   const blankId = document.getElementById('inputBlankId').value.trim();
   const origRaw = document.getElementById('inputOriginalQr').value.trim();
   const newQty = Number(document.getElementById('inputNewQty').value);
   const operator = document.getElementById('inputOperator').value.trim();
 
   if (!blankId) {
-    showToast('กรุณาสแกนหรือกรอก QR Code เปล่า');
+    showBindError('กรุณาสแกนหรือกรอก QR Code เปล่า');
     document.getElementById('inputBlankId').focus();
     return;
   }
 
   const parsed = parseOriginalQr(origRaw);
   if (!parsed || !parsed.valid) {
-    showToast('กรุณาสแกน QR Code งานเศษเดิมให้ถูกต้อง (Mat*Lot*จำนวน*รันเลข)');
+    showBindError('กรุณาสแกน QR Code งานเศษเดิมให้ถูกต้อง (Mat*Lot*จำนวน*รันเลข)');
     document.getElementById('inputOriginalQr').focus();
     return;
   }
 
   if (!newQty || isNaN(newQty) || newQty <= 0) {
-    showToast('กรุณากรอกจำนวนที่เป็นเศษให้ถูกต้อง (> 0)');
+    showBindError('กรุณากรอกจำนวนที่เป็นเศษให้ถูกต้อง (> 0)');
     document.getElementById('inputNewQty').focus();
     return;
   }
@@ -456,14 +460,20 @@ async function submitBind() {
       originalQty: parsed.origQty,
       originalUnique: parsed.origUnique,
       newQty,
-      operator
+      operator,
+      allowOverwrite
     });
 
     if (!res.ok) {
       if (res.error === 'ALREADY_USED') {
-        showToast('QR เปล่านี้ถูกใช้งานไปแล้ว กรุณาใช้ดวงใหม่');
+        errBanner.innerHTML = `
+          <div><strong>QR เปล่านี้ถูกใช้งานไปแล้ว</strong> (${escapeHtml(res.existing?.newQrString || '')})</div>
+          <button type="button" class="btn btn-secondary btn-sm" style="margin-top:8px;" onclick="submitBind(true)">ยืนยันบันทึกทับข้อมูลเดิม</button>
+        `;
+        errBanner.classList.remove('hidden');
+        showToast('QR เปล่านี้ถูกใช้งานไปแล้ว');
       } else {
-        showToast('เกิดข้อผิดพลาด: ' + res.error);
+        showBindError('เกิดข้อผิดพลาด: ' + res.error);
       }
       return;
     }
@@ -472,11 +482,18 @@ async function submitBind() {
     showToast('บันทึกข้อมูลและสร้างรหัส Unique ใหม่สำเร็จ!');
     refreshHistory();
   } catch (err) {
-    showToast('บันทึกไม่สำเร็จ: ' + err.message);
+    showBindError('บันทึกไม่สำเร็จ: ' + err.message);
   } finally {
     btn.disabled = false;
     btn.textContent = 'บันทึกข้อมูล & สร้างรหัส Unique ใหม่';
   }
+}
+
+function showBindError(msg) {
+  const errBanner = document.getElementById('bindErrorBanner');
+  errBanner.textContent = msg;
+  errBanner.classList.remove('hidden');
+  showToast(msg);
 }
 
 function renderBindResult(rec) {
