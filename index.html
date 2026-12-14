@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบจัดการ QR Code เปล่า & งานเศษ (ผลิตไม่จบ)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <!-- QR Code Generator & Camera Scanner CDNs -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+</head>
+<body>
+  <header class="app-header no-print">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+            <path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h3"/>
+          </svg>
+        </div>
+        <div>
+          <h1>QR Leftover &amp; Blank QR</h1>
+          <p class="subtitle">ระบบสร้าง QR เปล่า &amp; ผูกข้อมูลงานเศษ (ผลิตไม่จบ)</p>
+        </div>
+      </div>
+
+      <div class="header-status">
+        <button id="btnConnectionStatus" class="status-pill status-local" type="button" title="คลิกเพื่อตั้งค่า Google Sheet">
+          <span class="dot"></span>
+          <span id="statusText">โหมดทดสอบในเครื่อง (Local)</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="tab-nav" role="tablist">
+      <button class="tab-btn active" data-tab="bind" role="tab" aria-selected="true">
+        1. สแกนผูกงานเศษ
+      </button>
+      <button class="tab-btn" data-tab="generate" role="tab" aria-selected="false">
+        2. สร้าง &amp; พิมพ์ QR เปล่า
+      </button>
+      <button class="tab-btn" data-tab="lookup" role="tab" aria-selected="false">
+        3. ตรวจสอบ / ประวัติ
+      </button>
+      <button class="tab-btn" data-tab="settings" role="tab" aria-selected="false">
+        4. ตั้งค่า Google Sheet
+      </button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: SCAN & BIND -->
+    <section id="tab-bind" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2>สแกนผูกข้อมูลงานเศษเข้ากับ QR เปล่า</h2>
+            <span class="badge badge-info">Format: Mat*Lot*จำนวน*รันเลขไม่ซ้ำ</span>
+          </div>
+
+          <!-- Step 1: Blank QR -->
+          <div class="step-box" id="step1Box">
+            <div class="step-title">
+              <span class="step-num">1</span>
+              <span>สแกน QR Code เปล่า</span>
+              <span id="blankStateBadge" class="mini-badge"></span>
+            </div>
+            <div class="input-row">
+              <input type="text" id="inputBlankId" class="mono-input" placeholder="สแกน หรือพิมพ์รหัส QR เปล่า เช่น BLK-261214-0001" autocomplete="off" />
+              <button type="button" class="btn btn-secondary" onclick="openScanner('inputBlankId')">
+                📷 สแกนกล้อง
+              </button>
+            </div>
+            <div class="helper-actions">
+              <button type="button" class="link-btn" id="btnPickLatestBlank">ดึง QR เปล่าที่พร้อมใช้ล่าสุด</button>
+            </div>
+            <div id="blankWarning" class="alert alert-warning hidden"></div>
+          </div>
+
+          <!-- Step 2: Original Work QR -->
+          <div class="step-box" id="step2Box">
+            <div class="step-title">
+              <span class="step-num">2</span>
+              <span>สแกน QR Code งานเศษเดิม</span>
+            </div>
+            <div class="input-row">
+              <input type="text" id="inputOriginalQr" class="mono-input" placeholder="เช่น MAT-1024*LOT2612A*500*0123" autocomplete="off" />
+              <button type="button" class="btn btn-secondary" onclick="openScanner('inputOriginalQr')">
+                📷 สแกนกล้อง
+              </button>
+            </div>
+            <div class="helper-actions">
+              <button type="button" class="link-btn" id="btnFillSampleOriginal">ใส่ตัวอย่างข้อมูลเดิม (MAT-1024*LOT2612A*500*0123)</button>
+            </div>
+
+            <div id="parsedOriginalCard" class="parsed-grid hidden">
+              <div class="parsed-item">
+                <label>Mat</label>
+                <strong id="parsedMat" class="mono-text">-</strong>
+              </div>
+              <div class="parsed-item">
+                <label>Lot</label>
+                <strong id="parsedLot" class="mono-text">-</strong>
+              </div>
+              <div class="parsed-item">
+                <label>จำนวนเดิม</label>
+                <strong id="parsedOrigQty" class="mono-text">-</strong>
+              </div>
+              <div class="parsed-item">
+                <label>รันเลขเดิม</label>
+                <strong id="parsedOrigUnique" class="mono-text">-</strong>
+              </div>
+            </div>
+            <div id="originalError" class="alert alert-danger hidden"></div>
+          </div>
+
+          <!-- Step 3: Leftover Qty -->
+          <div class="step-box">
+            <div class="step-title">
+              <span class="step-num">3</span>
+              <span>ระบุจำนวนที่เป็นเศษ (จำนวนใหม่)</span>
+            </div>
+            <div class="form-row-2">
+              <div>
+                <label for="inputNewQty">จำนวนเศษ *</label>
+                <input type="number" id="inputNewQty" min="0.001" step="any" placeholder="กรอกจำนวนเศษ เช่น 120" />
+              </div>
+              <div>
+                <label for="inputOperator">ผู้บันทึก (ไม่บังคับ)</label>
+                <input type="text" id="inputOperator" placeholder="เช่น พนักงาน A / กะเช้า" />
+              </div>
+            </div>
+            <div class="preview-strip">
+              <span>รูปแบบ QR ใหม่ที่จะได้:</span>
+              <code id="previewNewQr" class="mono-text">Mat*Lot*จำนวนใหม่*รันเลขUniqueอัตโนมัติ</code>
+            </div>
+          </div>
+
+          <div class="action-bar">
+            <button type="button" id="btnBindSubmit" class="btn btn-primary btn-lg">
+              บันทึกข้อมูล &amp; สร้างรหัส Unique ใหม่
+            </button>
+            <button type="button" id="btnResetBind" class="btn btn-ghost">ล้างค่า</button>
+          </div>
+        </div>
+
+        <!-- Result Card -->
+        <div class="card result-card">
+          <div class="card-header">
+            <h2>ผลลัพธ์ QR Code งานเศษ</h2>
+            <span class="badge badge-success" id="resultStatusBadge">รอการบันทึก</span>
+          </div>
+
+          <div id="resultEmpty" class="empty-state">
+            <div class="empty-icon">📦</div>
+            <p>เมื่อสแกน QR เปล่า + QR งานเศษ และกรอกจำนวนเศษแล้ว<br/>ระบบจะสร้างรหัส Unique ใหม่ และแสดง QR Code ที่นี่</p>
+          </div>
+
+          <div id="resultContent" class="result-content hidden">
+            <div class="qr-showcase">
+              <div id="resultQrCanvas" class="qr-box"></div>
+              <div class="qr-meta">
+                <div class="meta-label">QR เปล่าที่ผูกแล้ว:</div>
+                <div id="resBlankId" class="mono-text highlight-id">-</div>
+                <div class="meta-label" style="margin-top: 10px;">ข้อมูล QR ใหม่ (เหมือนเดิม เปลี่ยนจำนวน + รันเลข Unique):</div>
+                <div class="copy-box">
+                  <code id="resNewQrString" class="mono-text">-</code>
+                  <button type="button" class="btn btn-sm btn-secondary" id="btnCopyResult">คัดลอก</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="summary-table">
+              <div><span>Mat:</span><strong id="resMat">-</strong></div>
+              <div><span>Lot:</span><strong id="resLot">-</strong></div>
+              <div><span>จำนวนเศษใหม่:</span><strong id="resNewQty" class="text-primary">-</strong></div>
+              <div><span>รันเลข Unique ใหม่:</span><strong id="resNewUnique" class="mono-text">-</strong></div>
+              <div><span>อ้างอิง QR เดิม:</span><strong id="resOrigQr" class="mono-text small">-</strong></div>
+            </div>
+
+            <div class="action-bar" style="margin-top: 14px;">
+              <button type="button" class="btn btn-secondary" id="btnPrintResultLabel">🖨️ พิมพ์สติกเกอร์ผลลัพธ์</button>
+              <button type="button" class="btn btn-primary" id="btnNextScan">สแกนรายการถัดไป</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: GENERATE & PRINT BLANK QRS -->
+    <section id="tab-generate" class="tab-panel">
+      <div class="card no-print">
+        <div class="card-header">
+          <h2>สร้าง &amp; พิมพ์ QR Code เปล่า (สำหรับติดกล่องงานผลิตไม่จบ)</h2>
+        </div>
+        <div class="form-row-4">
+          <div>
+            <label for="genPrefix">คำนำหน้ารหัส (Prefix)</label>
+            <input type="text" id="genPrefix" value="BLK" maxlength="10" />
+          </div>
+          <div>
+            <label for="genCount">จำนวนที่ต้องการสร้าง (ดวง)</label>
+            <input type="number" id="genCount" value="12" min="1" max="100" />
+          </div>
+          <div>
+            <label for="genNote">หมายเหตุ / จุดใช้งาน</label>
+            <input type="text" id="genNote" placeholder="เช่น Line 1 - งานเศษ" />
+          </div>
+          <div class="align-end">
+            <button type="button" id="btnGenerateBlanks" class="btn btn-primary">
+              สร้าง &amp; บันทึกลงฐานข้อมูล
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="generatedPrintArea" class="card print-container hidden">
+        <div class="card-header no-print">
+          <h2>ชุด QR Code เปล่าที่สร้าง (<span id="genBatchCount">0</span> ดวง)</h2>
+          <button type="button" class="btn btn-secondary" onclick="window.print()">
+            🖨️ สั่งพิมพ์สติกเกอร์
+          </button>
+        </div>
+        <div id="blankQrGrid" class="sticker-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LOOKUP & HISTORY -->
+    <section id="tab-lookup" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>สแกน QR เปล่าเพื่อเรียกดูข้อมูล (ใช้งานเหมือน QR จริง)</h2>
+        </div>
+        <div class="input-row">
+          <input type="text" id="inputLookupBlank" class="mono-input" placeholder="สแกน QR Code เปล่า เพื่อดึงข้อมูล Mat*Lot*จำนวน*Unique" />
+          <button type="button" class="btn btn-secondary" onclick="openScanner('inputLookupBlank')">📷 สแกนกล้อง</button>
+          <button type="button" class="btn btn-primary" id="btnLookupSubmit">ค้นหา</button>
+        </div>
+
+        <div id="lookupResultBox" class="lookup-result hidden"></div>
+      </div>
+
+      <div class="card" style="margin-top: 16px;">
+        <div class="card-header">
+          <h2>ประวัติ QR Code เปล่าทั้งหมด</h2>
+          <div class="toolbar">
+            <select id="filterStatus">
+              <option value="ALL">ทุกสถานะ</option>
+              <option value="AVAILABLE">พร้อมใช้ (AVAILABLE)</option>
+              <option value="USED">ผูกข้อมูลแล้ว (USED)</option>
+            </select>
+            <input type="text" id="searchHistory" placeholder="ค้นหา Blank ID / Mat / Lot..." />
+            <button type="button" class="btn btn-secondary btn-sm" id="btnRefreshHistory">🔄 รีเฟรช</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnExportCsv">📥 Export CSV</button>
+          </div>
+        </div>
+
+        <div class="stats-row" id="historyStats">
+          <div class="stat-box"><span>ทั้งหมด</span><strong id="statTotal">0</strong></div>
+          <div class="stat-box stat-avail"><span>พร้อมใช้ (AVAILABLE)</span><strong id="statAvail">0</strong></div>
+          <div class="stat-box stat-used"><span>ผูกข้อมูลแล้ว (USED)</span><strong id="statUsed">0</strong></div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Blank ID</th>
+                <th>สถานะ</th>
+                <th>QR ใหม่ (Mat*Lot*Qty*Unique)</th>
+                <th>Mat</th>
+                <th>Lot</th>
+                <th>จำนวนเศษ</th>
+                <th>รันเลข Unique</th>
+                <th>เวลาผูกข้อมูล</th>
+              </tr>
+            </thead>
+            <tbody id="historyTbody">
+              <tr><td colspan="8" class="text-center">ยังไม่มีข้อมูล</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SETTINGS -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>เชื่อมต่อฐานข้อมูล Google Sheet</h2>
+        </div>
+
+        <div class="info-banner">
+          <div>
+            <strong>Google Sheet ที่สร้างไว้ให้แล้ว:</strong>
+            <div class="mono-text small" style="margin-top: 4px;">ID: 1OrpkqaXSRyoD5S50OiKZu7GcnA2ZxvfNy2Fowlaj9os</div>
+          </div>
+          <a href="https://docs.google.com/spreadsheets/d/1OrpkqaXSRyoD5S50OiKZu7GcnA2ZxvfNy2Fowlaj9os/edit" target="_blank" rel="noopener" class="btn btn-secondary">
+            เปิด Google Sheet ↗
+          </a>
+        </div>
+
+        <div class="step-box" style="margin-top: 16px;">
+          <label for="inputGasUrl"><strong>Google Apps Script Web App URL</strong></label>
+          <div class="input-row" style="margin-top: 6px;">
+            <input type="url" id="inputGasUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+            <button type="button" id="btnSaveGasUrl" class="btn btn-primary">บันทึก &amp; ทดสอบการเชื่อมต่อ</button>
+            <button type="button" id="btnClearGasUrl" class="btn btn-ghost">ใช้โหมด Local</button>
+          </div>
+          <div id="gasTestResult" class="alert hidden" style="margin-top: 10px;"></div>
+        </div>
+
+        <div class="setup-guide">
+          <h3>ขั้นตอนเปิดใช้งาน Google Apps Script (ทำครั้งเดียว 1 นาที)</h3>
+          <ol>
+            <li>คลิกปุ่ม <strong>เปิด Google Sheet ↗</strong> ด้านบน</li>
+            <li>ไปที่เมนู <strong>Extensions (ส่วนขยาย) &rarr; Apps Script</strong></li>
+            <li>ลบโค้ดเดิมในหน้าต่าง Apps Script แล้ววางโค้ดจากไฟล์ <code>gas/Code.gs</code> (กดปุ่มคัดลอกด้านล่างได้ทันที)</li>
+            <li>กด <strong>Save</strong> แล้วกดปุ่ม <strong>Deploy &rarr; New deployment</strong></li>
+            <li>เลือก Type เป็น <strong>Web app</strong>, Execute as: <strong>Me</strong>, Who has access: <strong>Anyone (ทุกคน)</strong></li>
+            <li>กด Deploy, อนุญาตสิทธิ์ (Authorize), แล้วนำ <strong>Web app URL</strong> มาวางในช่องด้านบน</li>
+          </ol>
+          <button type="button" id="btnCopyGasCode" class="btn btn-secondary">📋 คัดลอกโค้ด Code.gs</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Camera Scanner Modal -->
+  <div id="scannerModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>สแกน QR Code ด้วยกล้อง</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnCloseScanner">✕ ปิด</button>
+      </div>
+      <div id="qr-reader" style="width: 100%;"></div>
+      <p class="scanner-hint">หันกล้องไปที่ QR Code ระบบจะอ่านอัตโนมัติ</p>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
